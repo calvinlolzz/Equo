@@ -21,6 +21,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # GitHub disables scheduled workflows in a public repo after 60 days without
+  # repository activity, so a quiet stretch would silently stop the backups AND
+  # the recurring expenses below. Re-enabling the workflow through the API is the
+  # commonly used way to restart that clock without dummy commits; GitHub does
+  # not document it as a guarantee.
+  #
+  # A separate job on purpose: `actions: write` never shares a job with the
+  # database secrets, and with no `needs:` in either direction a failed backup
+  # cannot stop this and this cannot hide a failed backup.
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+
+    steps:
+      - name: Restart the 60-day inactivity clock
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method PUT \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/db-backup.yml/enable"
+
   dump:
     runs-on: ubuntu-latest
     timeout-minutes: 20

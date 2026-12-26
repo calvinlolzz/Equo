@@ -37,6 +37,7 @@
 [`.github/workflows/db-backup.yml`](../.github/workflows/db-backup.yml)
 
 - 每天 **02:30（台北）** 自動執行，也可手動觸發（做危險變更前先跑一次）。
+- 公開 repo 連續 60 天沒有活動時，GitHub 會自動停用排程 workflow。獨立的 `keepalive` job 每晚呼叫 API 重新啟用這支 workflow 來重新計時（不做空 commit）。這是通行做法，**不是 GitHub 文件保證的行為**；若還是收到停用通知，到 Actions → **Database backup** → **Enable workflow**。
 - `pg_dump --schema=public --no-owner --no-privileges` → GPG AES-256 加密 → 上傳成 workflow artifact，保留 **30 天**。
 - 明文 dump 在上傳前就刪掉；artifact 只有 repo 協作者看得到，但因為裡面是所有使用者的財務資料，仍然加密。
 - pg_dump 主版本鎖 **17**（對齊伺服器；client 比 server 舊會直接拒絕）。
